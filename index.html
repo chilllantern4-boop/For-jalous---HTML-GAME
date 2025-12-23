@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🎂 Jalous Birthday Pong</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    touch-action: none;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(180deg, #ff9a9e, #fad0c4);
+}
+
+#game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+}
+
+/* UI */
+#ui {
+    position: absolute;
+    top: 8px;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    font-weight: bold;
+    z-index: 10;
+}
+
+/* PADDLE */
+#paddle {
+    position: absolute;
+    bottom: 130px;
+    width: 100px;
+    height: 15px;
+    background: #ff4f7b;
+    border-radius: 20px;
+}
+
+/* 🎂 BALL */
+#ball {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    font-size: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, #fff 20%, #ffd1dc 45%, transparent 70%);
+    border-radius: 50%;
+    box-shadow:
+        0 0 10px rgba(255,255,255,1),
+        0 0 20px rgba(255,105,180,0.9);
+    animation: pulse 1.4s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+}
+
+/* TUTORIAL */
+#tutorial {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.97);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 20;
+}
+
+/* MOBILE CONTROLS */
+#controls {
+    position: absolute;
+    bottom: 70px;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    z-index: 10;
+}
+
+.control-btn {
+    width: 45%;
+    height: 40px;
+    font-size: 28px;
+    border: none;
+    border-radius: 20px;
+    background: #ff4f7b;
+    color: white;
+}
+
+button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 20px;
+    background: #ff4f7b;
+    color: white;
+    font-size: 1rem;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+    <div id="ui">
+        <div>🎯 <span id="score">0</span></div>
+        <div>❤️ <span id="lives">3</span></div>
+        <div>🌟 <span id="season">1</span></div>
+    </div>
+
+    <div id="paddle"></div>
+    <div id="ball">🎂</div>
+
+    <!-- MOBILE CONTROLS -->
+    <div id="controls">
+        <button class="control-btn" id="leftBtn"><<<<</button>
+        <button class="control-btn" id="rightBtn">>>>></button>
+    </div>
+
+    <!-- TUTORIAL -->
+    <div id="tutorial">
+        <div>
+            <h2>🎮 Birthday Pong</h2>
+            <p>
+                Tap ⬅️ ➡️ to move<br><br>
+                Bounce the glowing cake 🎂✨<br><br>
+                Don’t let it fall ❌<br><br>
+                Every 10 points = new season 🌸<br><br>
+                <em>Joyeux anniversaire 💖</em>
+            </p>
+            <button onclick="startGame()">▶️ Start</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const paddle = document.getElementById("paddle");
+const ball = document.getElementById("ball");
+
+let paddleX = window.innerWidth / 2 - 50;
+let ballX = window.innerWidth / 2;
+let ballY = window.innerHeight / 2;
+let ballDX = 3;
+let ballDY = -3;
+
+let score = 0;
+let lives = 3;
+let season = 1;
+let running = false;
+
+/* BUTTON CONTROLS */
+document.getElementById("leftBtn").ontouchstart =
+document.getElementById("leftBtn").onmousedown = () => movePaddle(-40);
+
+document.getElementById("rightBtn").ontouchstart =
+document.getElementById("rightBtn").onmousedown = () => movePaddle(40);
+
+function movePaddle(dx) {
+    paddleX += dx;
+    paddleX = Math.max(0, Math.min(window.innerWidth - 100, paddleX));
+    paddle.style.left = paddleX + "px";
+}
+
+function startGame() {
+    document.getElementById("tutorial").style.display = "none";
+    running = true;
+    gameLoop();
+}
+
+function gameLoop() {
+    if (!running) return;
+
+    ballX += ballDX;
+    ballY += ballDY;
+
+    if (ballX <= 0 || ballX >= window.innerWidth - 32) ballDX *= -1;
+    if (ballY <= 0) ballDY *= -1;
+
+    const paddleRect = paddle.getBoundingClientRect();
+    const ballRect = ball.getBoundingClientRect();
+
+    if (
+        ballRect.bottom >= paddleRect.top &&
+        ballRect.left < paddleRect.right &&
+        ballRect.right > paddleRect.left &&
+        ballDY > 0
+    ) {
+        ballDY *= -1;
+        score++;
+        document.getElementById("score").textContent = score;
+
+        if (score % 10 === 0) {
+            season++;
+            document.getElementById("season").textContent = season;
+            ballDX *= 1.15;
+            ballDY *= 1.15;
+        }
+    }
+
+    if (ballY > window.innerHeight) {
+        lives--;
+        document.getElementById("lives").textContent = lives;
+        resetBall();
+        if (lives <= 0) endGame();
+    }
+
+    ball.style.left = ballX + "px";
+    ball.style.top = ballY + "px";
+
+    requestAnimationFrame(gameLoop);
+}
+
+function resetBall() {
+    ballX = window.innerWidth / 2;
+    ballY = window.innerHeight / 2;
+    ballDY = -3;
+}
+
+function endGame() {
+    running = false;
+    document.getElementById("tutorial").style.display = "flex";
+    document.getElementById("tutorial").innerHTML = `
+        <div>
+            <h2>🎉 Game Over</h2>
+            <p>
+                Score: ${score} 🎯<br><br>
+                Nouvelle saison toujours possible 🌸<br>
+                Love you — savor the cake 😋
+            </p>
+            <button onclick="location.reload()">🔁 Play Again</button>
+        </div>
+    `;
+}
+</script>
+
+</body>
+          </html>
